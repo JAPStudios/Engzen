@@ -1,0 +1,65 @@
+{
+  "title": "BREAKFAST",
+  "language": [
+    "en"
+  ],
+  "hook": "Drift and brake breakfast racers",
+  "game_overview": "Race culturally diverse breakfast racers across vibrant breakfast kingdoms where braking fast into smooth sweeping corners powers drifts and wins the morning cup.",
+  "artstyle": "3d-cartoon",
+  "genre": "racing",
+  "winning_condition": "Complete all 3 laps of each breakfast circuit ahead of rival racers before the morning rush timer expires.",
+  "losing_condition": "Run out of the morning rush timer before crossing the finish line or fail to qualify on the final lap.",
+  "player_mode": "single_player",
+  "supported_orientations": [
+    "landscape",
+    "portrait"
+  ],
+  "input_methods": [
+    "keyboard",
+    "touch",
+    "dpad",
+    "mouse"
+  ],
+  "score_options": {
+    "score_type": "points",
+    "score_order": "higher_is_better"
+  },
+  "low_end_device_support": false,
+  "mobile_playable": true,
+  "content_descriptors": [],
+  "controls": [
+    {
+      "input": "W / Up Arrow / Drag Circle Stick Up",
+      "action": "Accelerate the breakfast racer forward along its heading vector (-Z); releasing lets the car coast."
+    },
+    {
+      "input": "S / Down Arrow / Drag Stick Down or Brake Button",
+      "action": "Brake fast before hairpin turns to trigger a crisp drift and charge Sizzle Boost."
+    },
+    {
+      "input": "A / D or Left / Right Arrow / Drag Circle Stick Left-Right",
+      "action": "Steer the vehicle heading left or right along the circuit."
+    },
+    {
+      "input": "Spacebar / Maple Boost Touch Button",
+      "action": "Unleash charged Maple Syrup Boost for a high-speed burst out of corners."
+    }
+  ],
+  "sections": [
+    {
+      "title": "Structural Integrity",
+      "content": "Title Screen (1. Driver Roster & 2. Kart Garage Customization with live stat bars) -> Kingdom 1 (Maple Diner Town) -> Kingdom 2 (Patisserie Riviera) -> Kingdom 3 (Matcha & Spice Highlands) -> Victory Podium / Game Over Retry, with persistent level/score progression and instant restart.",
+      "summary": "Complete roster/garage flow, 3-kingdom progression, pause menu, and victory/retry flow."
+    },
+    {
+      "title": "Core Loop",
+      "content": "Select a cultural breakfast driver from the 8-racer Roster, customize your kart in the Breakfast Garage (mixing and matching 8 cultural chassis bodies, 4 breakfast wheel types, and 4 breakfast spoilers/boosters with live stat tuning), launch from the starting grid, brake fast on glowing yellow corner-entry brake zones to drift and charge Maple Boost, collect Butter Coins and Espresso Pods, and finish Top 5 across 3 laps per kingdom.",
+      "summary": "Pick a driver, customize breakfast kart parts, drift corners, and beat rival racers across 3 laps."
+    },
+    {
+      "title": "Characters & Enemies",
+      "content": "Playable & AI Global Roster (8 Drivers & 8 Chassis Bodies): USA Sunny Eggington (Waffle Roadster), Japan Mochi Hoshi (Tamago Bento Kart), France Chef Beurre (Croissant Turbo), India Rani Dosa (Masala Dosa Jet), Mexico Don Chilaquil (Churro & Huevos Buggy), UK Sir Crumpet (Full Skillet Cruiser), China Baozi Lin (Dim Sum Steamer), and Turkey Nadia Simit (Simit & Menemen GT). Customizable Breakfast Parts: Wheels (Sesame Bagels, Glazed Donuts, Hashbrown Treads, Citrus Slices) and Spoilers/Boosters (Butter Pat Wing, Crispy Bacon Wing, Maple Syrup Tank, Espresso Jet Pods).",
+      "summary": "Eight cultural breakfast drivers plus mix-and-match chassis, wheels, and spoilers."
+    }
+  ]
+}
