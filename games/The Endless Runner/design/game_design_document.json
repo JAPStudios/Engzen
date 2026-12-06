@@ -1,0 +1,109 @@
+{
+  "title": "The Endless Runner",
+  "language": [
+    "en"
+  ],
+  "hook": "Sprint hurdles on endless tracks",
+  "game_overview": "Sprint down a vibrant 3D endless obstacle track, leaping hurdles and pulling off flips across parkour, snowboarding, skateboarding, skating, and gymnastics.",
+  "artstyle": "3d-cartoon",
+  "genre": "arcade",
+  "winning_condition": "Set high-score and distance records across all four athletic disciplines and complete custom-built challenge courses.",
+  "losing_condition": "Collide with a course hazard on your single life, ending the run unless you activate a Reincarnation Charm from the beginning.",
+  "player_mode": "single_player",
+  "supported_orientations": [
+    "landscape",
+    "portrait"
+  ],
+  "input_methods": [
+    "keyboard",
+    "touch",
+    "mouse"
+  ],
+  "score_options": {
+    "score_type": "points",
+    "score_order": "higher_is_better"
+  },
+  "low_end_device_support": false,
+  "mobile_playable": true,
+  "content_descriptors": [],
+  "controls": [
+    {
+      "input": "A / D or Left / Right Arrow / Touch: Swipe Left/Right",
+      "action": "Shift lanes laterally (-X/+X) to weave around obstacles and line up trick ramps."
+    },
+    {
+      "input": "W / Up Arrow / Spacebar / Touch: Swipe Up",
+      "action": "Jump upward (+Y) over rocks, rails, and vaults; tap mid-air to trigger a planned routine trick."
+    },
+    {
+      "input": "S / Down Arrow / Touch: Swipe Down",
+      "action": "Tuck, crouch, or fast-drop along the course to duck under overhead hurdles and land cleanly."
+    },
+    {
+      "input": "Q / E or Shift / Touch: Tap Boost/Trick",
+      "action": "Perform signature flips or spins for combo multipliers and activate equipped stamina boosts."
+    }
+  ],
+  "sections": [
+    {
+      "title": "Structural Integrity",
+      "content": "Title & Prep Hub (Discipline Select, Costume & Music Picker, Routine Planner, Gear Shop, and Course Workshop) -> Endless 3D Run (Single-Life with optional earned-coin Reincarnation restart) -> Run Summary & Score Submission -> Instant Retry or Hub Return.",
+      "summary": "Hub screen with discipline/costume/music/routine/shop/workshop tabs and single-life run loop."
+    },
+    {
+      "title": "Core Loop",
+      "content": "Select a sport (Snowboarding, Skateboarding, Figure Skating, or Gymnastics), customize your athlete costume, music track, planned trick routine, and assistive equipment/boosts, then launch a continuous single-life run along -Z. Chain tricks and dodge hazards to earn score points and non-staked Spark Coins. Crashing ends the run, where players can spend earned Spark Coins on a Reincarnation Charm to restart from the beginning, unlock gear/boosts for challenging sections, or build and publish custom obstacle courses to their solo Challenge Gallery.",
+      "summary": "Choose discipline, plan routine & gear, run on one life, earn coins, and unlock courses."
+    },
+    {
+      "title": "Characters & Enemies",
+      "content": "Playable Athlete: An expressive procedural 3D athlete with swappable outfits, helmets, skates/boards/snowboards, and aura trails. Obstacles & Hazards: Alpine pine trunks and granite boulders (Snowboarding); street skaters mid-trick, traffic cones, and grind barriers (Skateboarding); ice-sculpture arches, spotlight pylons, and slip hazards (Figure Skating); vaulting horses, uneven bars, and springboard blockers (Gymnastics).",
+      "summary": "Customizable 3D athlete and discipline-themed course obstacles."
+    },
+    {
+      "title": "Touch Controls Plan",
+      "content": "No virtual pad and no on-screen lane, jump, slide, or arrow buttons. The athlete auto-runs forward along -Z; either thumb swipes anywhere on the play surface (left/right to switch lanes, up to jump, down to duck/drop) with a single tap to fire equipped boosts or mid-air tricks, while keyboard controls stay active on every device.",
+      "summary": "Full-screen play-surface swipes with no virtual pad or lane/jump/slide buttons."
+    },
+    {
+      "title": "Design Pillars",
+      "content": "1. Four Distinct Athletic Disciplines: Seamless switching between Snowboarding, Skateboarding, Figure Skating, and Gymnastics. 2. Single-Life Tension & Reincarnation: One-life runs raise the stakes, with earned virtual-coin Reincarnation Charms to restart fresh and equipped boosts to survive tough stretches. 3. Expressive Customization & Course Creator: Pick costumes, music tracks, planned trick routines, and build/play custom obstacle challenges.",
+      "summary": "Core guiding principles for expressive endless trick running."
+    },
+    {
+      "title": "Core Mechanics",
+      "content": "1. Four Endless Modes: Snowboarding down alpine slopes past trees and boulders; Skateboarding down urban streaks dodging tricking street skaters and rails; Figure Skating across an endless illuminated rink scoring choreographed jumps and spins; Gymnastics dashing through vaults, beams, and hurdles. 2. Routine Planner & Rhythm Multiplier: Queue trick sequences before the run and hit them cleanly for escalating score multipliers. 3. Equipment & Boosts: Equip non-tradeable shields, magnet charms, and speed-stabilizers earned via Spark Coins to conquer difficult sections. 4. Solo Course Workshop: Place discipline obstacles, ramps, and score goals to save private drafts or publish custom challenges to the local Challenge Gallery.",
+      "summary": "Sport-specific hazards, trick routine multipliers, equipment boosts, and course workshop."
+    },
+    {
+      "title": "3D Camera & Movement Alignment",
+      "content": "3D Coordinate System: Standard Three.js right-handed space (+Y is Up, +X is Right, -Z is Forward). Camera Perspective: Smooth third-person chase camera trailing behind (+Z) and slightly above (+Y) the runner, subtly widening FOV during speed surges and tilting slightly into lane shifts and aerial tricks. Movement Physics Dynamics: Deterministic lane interpolation along X paired with gravity-driven vertical jump/drop arcs along Y and continuous forward velocity along -Z. Asset Orientation: All athletes, skis/boards/skates, ramps, and obstacles face -Z.",
+      "summary": "Dynamic third-person chase camera aligned to -Z endless course progression."
+    },
+    {
+      "title": "3D Scene & Environment Structure",
+      "content": "3D Scene Separation: Four vibrant procedural biomes with high-intensity physically correct lighting (sunIntensity >= 3.0, ambientIntensity >= 1.5)—a crisp alpine mountain ridge (Snowboarding), sunlit city skatepark plaza (Skateboarding), shimmering crystal ice arena (Figure Skating), and bright championship arena (Gymnastics). Hazard Affordance: Lethal obstacles (pine trees, jagged rocks, rival skaters, high vault bars) feature crisp silhouettes and high-contrast red/orange trim, while trick ramps and bonus rings glow cyan/gold. UI & HUD Overlay Integration: Score, combo multiplier, distance, Spark Coins, and music indicator sit in clean TailwindCSS safe-zone bars outside the central 3D action.",
+      "summary": "Four sunlit 3D athletic biomes with procedural endless chunks and glowing hazard cues."
+    },
+    {
+      "title": "Fairness Tools",
+      "content": "A crisp projected drop-shadow directly beneath the athlete shows exact landing alignment during aerial tricks, and upcoming obstacles telegraph from far down the -Z lane. Players struggling with tough stretches can equip earned Spark Coin shields and slow-time charms.",
+      "summary": "Landing shadows, lane previews, and optional assistive equipment."
+    },
+    {
+      "title": "Juice & Game Feel",
+      "content": "Anticipation Juice: Crouch wind-up and board/skate tilt before jumping. State Change Juice: Sparkling ribbon trails during figure-skating spins, snow-spray particles while carving, and procedural beat-synced lighting pulses matching the chosen music track. Impact Juice: Camera shake, burst particles, and crisp audio stingers on trick landings or obstacle collisions.",
+      "summary": "Squash-and-stretch tricks, ribbon trails, dynamic camera FOV, and crash bursts."
+    },
+    {
+      "title": "Social Mechanics & Audience",
+      "content": "Designed for single-player arcade runner and extreme-sports fans, featuring global score leaderboard integration, personal best distance tracking per discipline, and a solo Challenge Gallery for custom-designed courses.",
+      "summary": "Single-player high-score chasing, routine mastery, and local challenge sharing."
+    },
+    {
+      "title": "Accessibility",
+      "content": "Full keyboard and swipe touch support on desktop and mobile, clear color-coded hazard vs. ramp cues, and optional equipped shields/boosts so players of any skill level can extend runs through tough segments.",
+      "summary": "Assistive equipment, high-contrast hazards, and responsive keyboard/touch controls."
+    }
+  ]
+}
