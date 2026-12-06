@@ -1,0 +1,86 @@
+{
+  "schema": [
+    {
+      "name": "baseRunSpeed",
+      "type": "number",
+      "label": "Base Run Speed",
+      "default": 24,
+      "min": 16,
+      "max": 36,
+      "step": 2
+    },
+    {
+      "name": "maxRunSpeed",
+      "type": "number",
+      "label": "Max Run Speed",
+      "default": 44,
+      "min": 28,
+      "max": 60,
+      "step": 2
+    },
+    {
+      "name": "speedRampPerSec",
+      "type": "number",
+      "label": "Speed Ramp / Sec",
+      "default": 0.28,
+      "min": 0.1,
+      "max": 0.8,
+      "step": 0.05
+    },
+    {
+      "name": "jumpVelocity",
+      "type": "number",
+      "label": "Jump Velocity",
+      "default": 15.5,
+      "min": 10,
+      "max": 22,
+      "step": 0.5
+    },
+    {
+      "name": "gravity",
+      "type": "number",
+      "label": "Gravity",
+      "default": -38,
+      "min": -55,
+      "max": -15,
+      "step": 1
+    },
+    {
+      "name": "trickBaseScore",
+      "type": "number",
+      "label": "Trick Base Score",
+      "default": 180,
+      "min": 50,
+      "max": 400,
+      "step": 25
+    },
+    {
+      "name": "reincarnationCost",
+      "type": "number",
+      "label": "Reincarnation Charm Cost",
+      "default": 25,
+      "min": 10,
+      "max": 100,
+      "step": 5
+    },
+    {
+      "name": "defaultMusicVolume",
+      "type": "number",
+      "label": "Default Music Volume",
+      "default": 0.25,
+      "min": 0,
+      "max": 1,
+      "step": 0.05
+    }
+  ],
+  "values": {
+    "baseRunSpeed": 24,
+    "maxRunSpeed": 44,
+    "speedRampPerSec": 0.28,
+    "jumpVelocity": 15.5,
+    "gravity": -38,
+    "trickBaseScore": 180,
+    "reincarnationCost": 25,
+    "defaultMusicVolume": 0.25
+  }
+}
