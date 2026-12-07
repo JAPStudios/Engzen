@@ -1,0 +1,1922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>The Endless Runner — Engzen Studios</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Google Font: Space Grotesk & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@500;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Strict Obsidian, Amber, and Crimson Theme Enforcement */
+    :root {
+      --obsidian-deep: #08080B;
+      --obsidian-panel: #111116;
+      --obsidian-elevated: #1A1A22;
+      --amber-core: #F59E0B;
+      --amber-deep: #D97706;
+      --amber-bright: #FCD34D;
+      --crimson-core: #DC2626;
+      --crimson-deep: #991B1B;
+      --crimson-bright: #EF4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--obsidian-deep);
+      color: var(--amber-bright);
+      font-family: 'Space Grotesk', sans-serif;
+      touch-action: none;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    #webgl-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      background: radial-gradient(circle at 50% 35%, #1A1A22 0%, #08080B 80%);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Custom Scrollbar in Obsidian & Amber */
+    .obsidian-scroll::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    .obsidian-scroll::-webkit-scrollbar-track {
+      background: #08080B;
+    }
+    .obsidian-scroll::-webkit-scrollbar-thumb {
+      background: #D97706;
+      border-radius: 9999px;
+    }
+
+    /* Tactile Button Glows */
+    .btn-amber {
+      background: linear-gradient(180deg, #FCD34D 0%, #F59E0B 55%, #D97706 100%);
+      color: #08080B;
+      box-shadow: 0 4px 18px rgba(245, 158, 11, 0.35), inset 0 1px 0 rgba(252, 211, 77, 0.8);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .btn-amber:active {
+      transform: scale(0.97);
+      box-shadow: 0 2px 10px rgba(245, 158, 11, 0.25);
+    }
+
+    .btn-crimson {
+      background: linear-gradient(180deg, #EF4444 0%, #DC2626 55%, #991B1B 100%);
+      color: #FCD34D;
+      box-shadow: 0 4px 18px rgba(220, 38, 38, 0.38), inset 0 1px 0 rgba(239, 68, 68, 0.6);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .btn-crimson:active {
+      transform: scale(0.97);
+    }
+
+    .glass-obsidian {
+      background: rgba(17, 17, 22, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+    }
+
+    @keyframes pulseCrimson {
+      0%, 100% { box-shadow: 0 0 18px rgba(220, 38, 38, 0.35); }
+      50% { box-shadow: 0 0 32px rgba(239, 68, 68, 0.65); }
+    }
+    .crimson-aura {
+      animation: pulseCrimson 2.2s infinite ease-in-out;
+    }
+
+    @keyframes floatBadge {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
+    }
+    .float-badge {
+      animation: floatBadge 2.5s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D WebGL Canvas Container -->
+  <div id="webgl-container"></div>
+
+  <!-- Top Persistent Utility Bar (Audio Mute & Butter Bank Vault Pill) -->
+  <header class="fixed top-0 left-0 right-0 z-30 flex items-center justify-between px-3 pt-3 pb-2 pointer-events-none">
+    <!-- Butter Bank Vault Pill -->
+    <button id="btn-open-ledger" type="button" class="pointer-events-auto flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#111116]/90 border border-[#F59E0B]/45 shadow-lg active:scale-95 transition">
+      <span class="w-2.5 h-2.5 rounded-full bg-[#F59E0B] shadow-[0_0_8px_#F59E0B]"></span>
+      <span class="text-[11px] font-bold tracking-wider uppercase text-[#FCD34D]">BUTTER BANK</span>
+      <span id="hud-vault-balance" class="font-mono-tech text-xs font-extrabold text-[#F59E0B]">120.00 BB</span>
+    </button>
+
+    <!-- Audio Synth Toggle & Active Course Badge -->
+    <div class="pointer-events-auto flex items-center gap-2">
+      <div id="active-course-pill" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#1A1A22]/90 border border-[#D97706]/40 text-[10px] font-bold uppercase tracking-wider text-[#FCD34D]">
+        <span class="w-1.5 h-1.5 rounded-full bg-[#DC2626]"></span>
+        <span id="active-course-name">ENDLESS CONDUIT</span>
+      </div>
+      <button id="btn-audio-toggle" type="button" aria-label="Toggle Synthesizer Audio" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#111116]/90 border border-[#F59E0B]/45 text-[#FCD34D] text-xs font-bold active:scale-95 transition">
+        <svg id="icon-audio-on" class="w-4 h-4 text-[#F59E0B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <svg id="icon-audio-off" class="w-4 h-4 text-[#DC2626] hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+        <span id="audio-status-label" class="font-mono-tech text-[10px] uppercase">SYNTH</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- In-Game Active HUD (Visible Only During Active 3D Run) -->
+  <section id="gameplay-hud" class="fixed inset-x-0 top-14 z-20 px-3 pointer-events-none hidden">
+    <div class="max-w-md mx-auto flex items-center justify-between gap-2 bg-[#111116]/85 border border-[#F59E0B]/35 rounded-2xl px-3.5 py-2 shadow-xl">
+      <div>
+        <div class="text-[10px] font-bold uppercase tracking-widest text-[#D97706]">DISTANCE</div>
+        <div id="hud-distance" class="font-mono-tech text-lg font-extrabold text-[#FCD34D] leading-tight">0m</div>
+      </div>
+
+      <div class="text-center">
+        <div class="text-[10px] font-bold uppercase tracking-widest text-[#D97706]">MULTIPLIER</div>
+        <div id="hud-multiplier" class="font-mono-tech text-lg font-extrabold text-[#F59E0B] leading-tight">1.0x</div>
+      </div>
+
+      <div class="text-right">
+        <div class="text-[10px] font-bold uppercase tracking-widest text-[#EF4444]">RUN ESSENCE</div>
+        <div id="hud-run-essence" class="font-mono-tech text-lg font-extrabold text-[#FCD34D] leading-tight">+0.00 BB</div>
+      </div>
+    </div>
+
+    <!-- Floating Trick / Surge Toast -->
+    <div id="trick-toast" class="mt-2 text-center opacity-0 transition-opacity duration-200">
+      <span id="trick-toast-text" class="inline-block px-3 py-1 rounded-full bg-[#1A1A22]/95 border border-[#F59E0B] font-mono-tech text-xs font-extrabold uppercase tracking-wider text-[#FCD34D] shadow-[0_0_15px_rgba(245,158,11,0.45)]">
+        AERIAL 360 +0.5x
+      </span>
+    </div>
+
+    <!-- Bottom Touch Gesture Guide Strip (Fades subtly after start, zero keyboard labels) -->
+    <div id="touch-hint-bar" class="fixed bottom-4 inset-x-0 px-4 flex justify-center pointer-events-none transition-opacity duration-700">
+      <div class="px-3.5 py-1.5 rounded-full bg-[#08080B]/85 border border-[#F59E0B]/30 text-[11px] font-bold tracking-wide text-[#FCD34D]/90 flex items-center gap-3">
+        <span>← SWIPE → LANES</span>
+        <span class="text-[#D97706]">•</span>
+        <span>↑ JUMP</span>
+        <span class="text-[#D97706]">•</span>
+        <span>↓ SLIDE</span>
+        <span class="text-[#D97706]">•</span>
+        <span class="text-[#F59E0B]">AIR TAP: 360°</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Hub Overlay: RUN | ARCHITECT (3D BUILDER) | SWEET SHOP: DIGITAL PANTRY -->
+  <main id="main-hub-overlay" class="fixed inset-0 z-20 flex items-center justify-center px-3 pt-14 pb-3 overflow-y-auto obsidian-scroll">
+    <div class="w-full max-w-md glass-obsidian rounded-3xl p-4 sm:p-5 shadow-[0_0_50px_rgba(8,8,11,0.95)] flex flex-col max-h-full">
+      
+      <!-- Brand Header -->
+      <div class="text-center mb-3">
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#1A1A22] border border-[#DC2626]/50 text-[10px] font-extrabold tracking-widest uppercase text-[#EF4444] mb-1">
+          <span>ENGZEN STUDIOS</span>
+          <span class="text-[#F59E0B]">•</span>
+          <span class="text-[#FCD34D]">HeLLP</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#FCD34D] uppercase leading-none">
+          The Endless Runner
+        </h1>
+        <p class="text-xs text-[#F59E0B]/85 mt-1 font-medium">
+          Obsidian Causeway • Astral Reincarnation • Butter Bank Economy
+        </p>
+      </div>
+
+      <!-- Primary Navigation Tabs -->
+      <nav class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[#08080B] border border-[#1A1A22] mb-3" role="tablist">
+        <button id="tab-btn-run" type="button" data-tab="run" class="tab-nav-btn py-2 px-2 rounded-xl text-xs font-extrabold uppercase tracking-wider bg-[#F59E0B] text-[#08080B] shadow transition">
+          RUN
+        </button>
+        <button id="tab-btn-architect" type="button" data-tab="architect" class="tab-nav-btn py-2 px-2 rounded-xl text-[11px] font-extrabold uppercase tracking-wider text-[#FCD34D]/75 hover:text-[#FCD34D] transition">
+          ARCHITECT
+        </button>
+        <button id="tab-btn-pantry" type="button" data-tab="pantry" class="tab-nav-btn py-2 px-2 rounded-xl text-[11px] font-extrabold uppercase tracking-wider text-[#FCD34D]/75 hover:text-[#FCD34D] transition">
+          SWEET SHOP
+        </button>
+      </nav>
+
+      <!-- TAB 1: RUN LAUNCHER & TOUCH TELEMETRY -->
+      <div id="tab-panel-run" class="tab-panel flex-1 overflow-y-auto obsidian-scroll space-y-3">
+        <!-- Active Course Summary Card -->
+        <div class="p-3.5 rounded-2xl bg-[#1A1A22]/90 border border-[#F59E0B]/35 flex items-center justify-between">
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-widest text-[#D97706]">SELECTED 3D SEQUENCE</div>
+            <div id="run-selected-course-title" class="text-base font-extrabold text-[#FCD34D]">ENDLESS OBSIDIAN CONDUIT</div>
+            <div id="run-selected-course-meta" class="text-[11px] font-mono-tech text-[#F59E0B]/80">Procedural Infinite • Best: 0m</div>
+          </div>
+          <button id="btn-reset-endless" type="button" class="px-2.5 py-1.5 rounded-xl bg-[#08080B] border border-[#D97706]/50 text-[10px] font-extrabold uppercase text-[#F59E0B] active:scale-95">
+            INFINITE
+          </button>
+        </div>
+
+        <!-- Mobile-Exclusive Touch Control Matrix -->
+        <div class="p-3 rounded-2xl bg-[#08080B]/90 border border-[#1A1A22] space-y-2">
+          <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#EF4444]">
+            TOUCH GESTURE PROTOCOL
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="p-2 rounded-xl bg-[#111116] border border-[#F59E0B]/20">
+              <div class="font-extrabold text-[#F59E0B]">SWIPE LEFT / RIGHT</div>
+              <div class="text-[11px] text-[#FCD34D]/75">Snap 3 lanes with momentum bank</div>
+            </div>
+            <div class="p-2 rounded-xl bg-[#111116] border border-[#F59E0B]/20">
+              <div class="font-extrabold text-[#F59E0B]">SWIPE UP</div>
+              <div class="text-[11px] text-[#FCD34D]/75">Leap crimson walls & mount bridges</div>
+            </div>
+            <div class="p-2 rounded-xl bg-[#111116] border border-[#F59E0B]/20">
+              <div class="font-extrabold text-[#F59E0B]">SWIPE DOWN</div>
+              <div class="text-[11px] text-[#FCD34D]/75">Kinetic slide or mid-air slam</div>
+            </div>
+            <div class="p-2 rounded-xl bg-[#111116] border border-[#F59E0B]/20">
+              <div class="font-extrabold text-[#F59E0B]">MID-AIR TAP</div>
+              <div class="text-[11px] text-[#FCD34D]/75">360° flip +0.5x Amber Multiplier</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Primary Launch Action -->
+        <button id="btn-start-run" type="button" class="w-full py-4 rounded-2xl btn-amber font-extrabold text-base uppercase tracking-wider flex items-center justify-center gap-2">
+          <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+          <span>INITIATE 3D RUN</span>
+        </button>
+
+        <!-- Quick Vault & Reincarnation Status -->
+        <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-[#111116] border border-[#DC2626]/30 text-[11px]">
+          <span class="text-[#FCD34D]/80 font-medium">Reincarnation Cost: <strong class="text-[#F59E0B] font-mono-tech">25.00 BB</strong></span>
+          <button id="btn-view-ledger-inline" type="button" class="font-extrabold uppercase text-[#EF4444] underline">
+            Butter Bank Ledger
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 2: ARCHITECT (3D CUSTOM MAP BUILDER) -->
+      <div id="tab-panel-architect" class="tab-panel hidden flex-1 overflow-y-auto obsidian-scroll space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#F59E0B]">ARCHITECT (3D BUILDER)</div>
+            <div class="text-xs text-[#FCD34D]/80">Tap cells across 3 lanes & 12 segments</div>
+          </div>
+          <button id="btn-clear-grid" type="button" class="px-2.5 py-1 rounded-xl bg-[#1A1A22] border border-[#DC2626]/50 text-[10px] font-extrabold uppercase text-[#EF4444]">
+            CLEAR GRID
+          </button>
+        </div>
+
+        <!-- Piece Palette Selector -->
+        <div id="builder-palette" class="grid grid-cols-3 gap-1.5">
+          <button type="button" data-piece="LOW_WALL" class="palette-btn p-2 rounded-xl bg-[#991B1B]/40 border-2 border-[#EF4444] text-left transition">
+            <div class="text-[10px] font-extrabold text-[#EF4444] uppercase">CRIMSON WALL</div>
+            <div class="text-[9px] text-[#FCD34D]/80">Jump Over</div>
+          </button>
+          <button type="button" data-piece="HIGH_LASER" class="palette-btn p-2 rounded-xl bg-[#1A1A22] border border-[#DC2626]/40 text-left transition">
+            <div class="text-[10px] font-extrabold text-[#EF4444] uppercase">HIGH LASER</div>
+            <div class="text-[9px] text-[#FCD34D]/80">Slide Under</div>
+          </button>
+          <button type="button" data-piece="RAMP" class="palette-btn p-2 rounded-xl bg-[#1A1A22] border border-[#F59E0B]/40 text-left transition">
+            <div class="text-[10px] font-extrabold text-[#F59E0B] uppercase">AMBER RAMP</div>
+            <div class="text-[9px] text-[#FCD34D]/80">Launch Up</div>
+          </button>
+          <button type="button" data-piece="BRIDGE" class="palette-btn p-2 rounded-xl bg-[#1A1A22] border border-[#F59E0B]/40 text-left transition">
+            <div class="text-[10px] font-extrabold text-[#FCD34D] uppercase">SKY BRIDGE</div>
+            <div class="text-[9px] text-[#FCD34D]/80">Elevated Deck</div>
+          </button>
+          <button type="button" data-piece="SURGE" class="palette-btn p-2 rounded-xl bg-[#1A1A22] border border-[#F59E0B]/40 text-left transition">
+            <div class="text-[10px] font-extrabold text-[#FCD34D] uppercase">SURGE PAD</div>
+            <div class="text-[9px] text-[#FCD34D]/80">+Multiplier</div>
+          </button>
+          <button type="button" data-piece="EMPTY" class="palette-btn p-2 rounded-xl bg-[#1A1A22] border border-[#FCD34D]/25 text-left transition">
+            <div class="text-[10px] font-extrabold text-[#FCD34D]/70 uppercase">ERASE CELL</div>
+            <div class="text-[9px] text-[#FCD34D]/60">Clear Lane</div>
+          </button>
+        </div>
+
+        <!-- 3-Lane x 12-Segment Course Matrix -->
+        <div class="p-2.5 rounded-2xl bg-[#08080B] border border-[#1A1A22]">
+          <div class="grid grid-cols-4 gap-1.5 text-center text-[10px] font-mono-tech font-extrabold text-[#D97706] pb-1.5 border-b border-[#1A1A22]">
+            <span>SEG</span>
+            <span>LEFT</span>
+            <span>CENTER</span>
+            <span>RIGHT</span>
+          </div>
+          <div id="architect-grid-container" class="max-h-44 overflow-y-auto obsidian-scroll divide-y divide-[#1A1A22]/60 mt-1 space-y-1">
+            <!-- Dynamically populated 12 rows x 3 lanes -->
+          </div>
+        </div>
+
+        <!-- Course Name Input & Publish / Test Buttons -->
+        <div class="space-y-2">
+          <input id="input-course-name" type="text" maxlength="28" placeholder="Course Title (e.g., Crimson Spire)" value="Obsidian Overdrive"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-[#08080B] border border-[#F59E0B]/45 text-xs font-bold text-[#FCD34D] placeholder-[#F59E0B]/40 focus:outline-none focus:border-[#F59E0B]" />
+          
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-test-custom-course" type="button" class="py-2.5 px-3 rounded-xl bg-[#1A1A22] border border-[#F59E0B] text-xs font-extrabold uppercase text-[#FCD34D] active:scale-95 transition">
+              3D TEST RUN
+            </button>
+            <button id="btn-publish-course" type="button" class="py-2.5 px-3 rounded-xl btn-amber text-xs font-extrabold uppercase active:scale-95 transition">
+              PUBLISH TO PANTRY
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: SWEET SHOP: DIGITAL PANTRY MARKETPLACE -->
+      <div id="tab-panel-pantry" class="tab-panel hidden flex-1 overflow-y-auto obsidian-scroll space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#F59E0B]">SWEET SHOP: DIGITAL PANTRY</div>
+            <div class="text-xs text-[#FCD34D]/80">Select any 3D course sequence to deploy</div>
+          </div>
+          <span class="px-2 py-0.5 rounded-full bg-[#1A1A22] border border-[#F59E0B]/40 font-mono-tech text-[10px] font-bold text-[#F59E0B]">
+            VERIFIED 3D
+          </span>
+        </div>
+
+        <div id="pantry-course-list" class="space-y-2 max-h-64 overflow-y-auto obsidian-scroll pr-0.5">
+          <!-- Populated with Pre-loaded Community Courses + Custom Published Courses -->
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ASTRAL THRESHOLD — REINCARNATION OVERLAY (Upon Crimson Hazard Impact) -->
+  <section id="reincarnation-overlay" class="fixed inset-0 z-30 flex items-center justify-center px-4 bg-[#08080B]/85 backdrop-blur-md hidden">
+    <div class="w-full max-w-sm rounded-3xl bg-[#111116] border-2 border-[#DC2626] p-5 text-center crimson-aura space-y-4">
+      <div>
+        <div class="inline-block px-3 py-0.5 rounded-full bg-[#991B1B]/50 border border-[#EF4444] text-[10px] font-extrabold tracking-widest uppercase text-[#FCD34D] mb-1.5">
+          VESSEL SHATTERED
+        </div>
+        <h2 class="text-xl sm:text-2xl font-extrabold uppercase tracking-tight text-[#EF4444]">
+          ASTRAL THRESHOLD
+        </h2>
+        <p class="text-xs font-bold uppercase tracking-widest text-[#F59E0B] mt-0.5">
+          REINCARNATION PROTOCOL
+        </p>
+      </div>
+
+      <!-- Run Metrics Summary -->
+      <div class="grid grid-cols-2 gap-2 p-3 rounded-2xl bg-[#08080B] border border-[#1A1A22]">
+        <div>
+          <div class="text-[10px] font-bold uppercase text-[#D97706]">DISTANCE</div>
+          <div id="death-distance" class="font-mono-tech text-base font-extrabold text-[#FCD34D]">0m</div>
+        </div>
+        <div>
+          <div class="text-[10px] font-bold uppercase text-[#D97706]">UNSETTLED ESSENCE</div>
+          <div id="death-essence" class="font-mono-tech text-base font-extrabold text-[#F59E0B]">+0.00 BB</div>
+        </div>
+      </div>
+
+      <!-- Reincarnation Action (Spends Vault Essence to Continue Immediately) -->
+      <div class="space-y-2">
+        <button id="btn-reincarnate-now" type="button" class="w-full py-3.5 px-4 rounded-2xl btn-amber font-extrabold text-sm uppercase tracking-wider flex flex-col items-center justify-center">
+          <span>REINCARNATE IN 3D COURSE</span>
+          <span id="reincarnate-cost-label" class="font-mono-tech text-[11px] font-bold text-[#08080B]/85">
+            SPEND 25.00 BB • AMBER SHOCKWAVE CLEAR
+          </span>
+        </button>
+
+        <button id="btn-settle-butter-bank" type="button" class="w-full py-3 px-4 rounded-2xl btn-crimson font-extrabold text-xs uppercase tracking-wider">
+          SETTLE TO BUTTER BANK & OPEN LEDGER
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- BUTTER BANK LEDGER MODAL -->
+  <section id="ledger-modal" class="fixed inset-0 z-40 flex items-center justify-center px-4 bg-[#08080B]/90 backdrop-blur-md hidden">
+    <div class="w-full max-w-md rounded-3xl bg-[#111116] border border-[#F59E0B]/50 p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-[#1A1A22] pb-3">
+        <div>
+          <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#F59E0B]">ENGZEN FINANCIAL CORE</div>
+          <h3 class="text-lg font-extrabold uppercase text-[#FCD34D]">BUTTER BANK LEDGER</h3>
+        </div>
+        <button id="btn-close-ledger" type="button" class="px-3 py-1.5 rounded-xl bg-[#1A1A22] border border-[#F59E0B]/40 text-xs font-extrabold uppercase text-[#FCD34D]">
+          CLOSE
+        </button>
+      </div>
+
+      <div class="p-3.5 rounded-2xl bg-[#08080B] border border-[#F59E0B]/35 flex items-center justify-between">
+        <div>
+          <div class="text-[10px] font-bold uppercase text-[#D97706]">AVAILABLE VAULT ESSENCE</div>
+          <div id="ledger-total-balance" class="font-mono-tech text-2xl font-extrabold text-[#F59E0B]">120.00 BB</div>
+        </div>
+        <div class="text-right">
+          <div class="text-[10px] font-bold uppercase text-[#D97706]">RECORD DISTANCE</div>
+          <div id="ledger-best-distance" class="font-mono-tech text-base font-extrabold text-[#FCD34D]">0m</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#D97706] mb-2">
+          ITEMIZED TRANSACTION HISTORY
+        </div>
+        <div id="ledger-entries-list" class="max-h-52 overflow-y-auto obsidian-scroll space-y-1.5 pr-1">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Custom Non-Blocking Feedback Banner -->
+  <div id="system-banner" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[#111116] border border-[#F59E0B] text-xs font-extrabold uppercase tracking-wider text-[#FCD34D] shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200">
+    SYSTEM READY
+  </div>
+
+  <script>
+    /**
+     * THE ENDLESS RUNNER — ENGZEN STUDIOS (HeLLP PROJECT)
+     * Self-contained 3D WebGL Platformer & Endless Runner
+     * Palette strictly restricted to Obsidian (#08080B, #111116, #1A1A22),
+     * Amber (#F59E0B, #D97706, #FCD34D), and Crimson (#DC2626, #991B1B, #EF4444).
+     */
+
+    (function () {
+      'use strict';
+
+      /* =========================================================================
+         1. PERSISTENT BUTTER BANK & SWEET SHOP STORAGE
+         ========================================================================= */
+      const STORAGE_KEY = 'engzen_endless_runner_v1';
+
+      const PRELOADED_COURSES = [
+        {
+          id: 'course_obsidian_conduit',
+          name: 'Obsidian Conduit',
+          author: 'Engzen Studios',
+          difficulty: 'FLOW',
+          segments: [
+            { lanes: ['EMPTY', 'LOW_WALL', 'EMPTY'] },
+            { lanes: ['SURGE', 'EMPTY', 'LOW_WALL'] },
+            { lanes: ['EMPTY', 'HIGH_LASER', 'EMPTY'] },
+            { lanes: ['RAMP', 'EMPTY', 'HIGH_LASER'] },
+            { lanes: ['BRIDGE', 'EMPTY', 'EMPTY'] },
+            { lanes: ['BRIDGE', 'LOW_WALL', 'SURGE'] },
+            { lanes: ['EMPTY', 'HIGH_LASER', 'HIGH_LASER'] },
+            { lanes: ['LOW_WALL', 'SURGE', 'LOW_WALL'] },
+            { lanes: ['EMPTY', 'RAMP', 'EMPTY'] },
+            { lanes: ['HIGH_LASER', 'BRIDGE', 'EMPTY'] },
+            { lanes: ['SURGE', 'BRIDGE', 'LOW_WALL'] },
+            { lanes: ['EMPTY', 'LOW_WALL', 'SURGE'] }
+          ]
+        },
+        {
+          id: 'course_crimson_citadel',
+          name: 'Crimson Citadel',
+          author: 'HeLLP Vanguard',
+          difficulty: 'LETHAL',
+          segments: [
+            { lanes: ['LOW_WALL', 'HIGH_LASER', 'LOW_WALL'] },
+            { lanes: ['HIGH_LASER', 'SURGE', 'HIGH_LASER'] },
+            { lanes: ['LOW_WALL', 'LOW_WALL', 'RAMP'] },
+            { lanes: ['HIGH_LASER', 'EMPTY', 'BRIDGE'] },
+            { lanes: ['SURGE', 'HIGH_LASER', 'BRIDGE'] },
+            { lanes: ['LOW_WALL', 'LOW_WALL', 'EMPTY'] },
+            { lanes: ['RAMP', 'HIGH_LASER', 'LOW_WALL'] },
+            { lanes: ['BRIDGE', 'SURGE', 'HIGH_LASER'] },
+            { lanes: ['BRIDGE', 'LOW_WALL', 'LOW_WALL'] },
+            { lanes: ['HIGH_LASER', 'HIGH_LASER', 'SURGE'] },
+            { lanes: ['LOW_WALL', 'RAMP', 'HIGH_LASER'] },
+            { lanes: ['SURGE', 'BRIDGE', 'LOW_WALL'] }
+          ]
+        },
+        {
+          id: 'course_amber_ascent',
+          name: 'Amber Ascent',
+          author: 'Butter Bank Guild',
+          difficulty: 'AERIAL',
+          segments: [
+            { lanes: ['EMPTY', 'RAMP', 'EMPTY'] },
+            { lanes: ['EMPTY', 'BRIDGE', 'SURGE'] },
+            { lanes: ['RAMP', 'BRIDGE', 'LOW_WALL'] },
+            { lanes: ['BRIDGE', 'EMPTY', 'RAMP'] },
+            { lanes: ['BRIDGE', 'HIGH_LASER', 'BRIDGE'] },
+            { lanes: ['SURGE', 'LOW_WALL', 'BRIDGE'] },
+            { lanes: ['EMPTY', 'RAMP', 'EMPTY'] },
+            { lanes: ['LOW_WALL', 'BRIDGE', 'SURGE'] },
+            { lanes: ['HIGH_LASER', 'BRIDGE', 'HIGH_LASER'] },
+            { lanes: ['RAMP', 'SURGE', 'RAMP'] },
+            { lanes: ['BRIDGE', 'LOW_WALL', 'BRIDGE'] },
+            { lanes: ['BRIDGE', 'SURGE', 'BRIDGE'] }
+          ]
+        },
+        {
+          id: 'course_threshold_gauntlet',
+          name: 'Threshold Gauntlet',
+          author: 'Astral Architect',
+          difficulty: 'EXTREME',
+          segments: [
+            { lanes: ['HIGH_LASER', 'LOW_WALL', 'HIGH_LASER'] },
+            { lanes: ['LOW_WALL', 'HIGH_LASER', 'LOW_WALL'] },
+            { lanes: ['SURGE', 'LOW_WALL', 'RAMP'] },
+            { lanes: ['HIGH_LASER', 'SURGE', 'BRIDGE'] },
+            { lanes: ['LOW_WALL', 'HIGH_LASER', 'BRIDGE'] },
+            { lanes: ['RAMP', 'LOW_WALL', 'HIGH_LASER'] },
+            { lanes: ['BRIDGE', 'HIGH_LASER', 'SURGE'] },
+            { lanes: ['BRIDGE', 'LOW_WALL', 'LOW_WALL'] },
+            { lanes: ['HIGH_LASER', 'RAMP', 'HIGH_LASER'] },
+            { lanes: ['LOW_WALL', 'BRIDGE', 'LOW_WALL'] },
+            { lanes: ['SURGE', 'BRIDGE', 'HIGH_LASER'] },
+            { lanes: ['HIGH_LASER', 'LOW_WALL', 'SURGE'] }
+          ]
+        }
+      ];
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            return {
+              vaultBalance: typeof parsed.vaultBalance === 'number' ? parsed.vaultBalance : 120.0,
+              bestDistance: typeof parsed.bestDistance === 'number' ? parsed.bestDistance : 0,
+              customCourses: Array.isArray(parsed.customCourses) ? parsed.customCourses : [],
+              ledger: Array.isArray(parsed.ledger) ? parsed.ledger : [
+                { id: 'tx_init', label: 'Genesis Vault Allocation', amount: +120.0, time: 'INIT' }
+              ]
+            };
+          }
+        } catch (err) {
+          console.warn('Butter Bank storage fallback:', err);
+        }
+        return {
+          vaultBalance: 120.0,
+          bestDistance: 0,
+          customCourses: [],
+          ledger: [
+            { id: 'tx_init', label: 'Genesis Vault Allocation', amount: +120.0, time: 'INIT' }
+          ]
+        };
+      }
+
+      const appState = loadState();
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        } catch (err) {
+          console.warn('Unable to persist Butter Bank state:', err);
+        }
+      }
+
+      function recordTransaction(label, amount) {
+        const now = new Date();
+        const stamp = now.toTimeString().slice(0, 5);
+        appState.vaultBalance = Math.max(0, Number((appState.vaultBalance + amount).toFixed(2)));
+        appState.ledger.unshift({
+          id: 'tx_' + Date.now() + '_' + Math.floor(Math.random() * 999),
+          label,
+          amount: Number(amount.toFixed(2)),
+          time: stamp
+        });
+        if (appState.ledger.length > 30) appState.ledger.pop();
+        saveState();
+        updateVaultUI();
+      }
+
+      /* =========================================================================
+         2. PROCEDURAL WEB AUDIO SYNTHESIZER (OBSIDIAN & AMBER SOUNDSCAPE)
+         ========================================================================= */
+      class ObsidianSynth {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          this.isPlayingPulse = false;
+          this.stepIndex = 0;
+          this.pulseTimer = null;
+          this.tempoMs = 210;
+        }
+
+        unlock() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+            }
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+          if (!this.isPlayingPulse) {
+            this.startPulseLoop();
+          }
+        }
+
+        toggleMute() {
+          this.unlock();
+          this.muted = !this.muted;
+          return this.muted;
+        }
+
+        startPulseLoop() {
+          if (this.isPlayingPulse) return;
+          this.isPlayingPulse = true;
+          const bassNotes = [55.0, 55.0, 65.41, 55.0, 73.42, 65.41, 49.0, 55.0]; // A1 dark obsidian scale
+          const tick = () => {
+            if (this.ctx && !this.muted && this.ctx.state === 'running') {
+              const now = this.ctx.currentTime;
+              const freq = bassNotes[this.stepIndex % bassNotes.length];
+
+              // Dark Obsidian Sub-Bass Pulse
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              const filter = this.ctx.createBiquadFilter();
+
+              osc.type = 'sawtooth';
+              osc.frequency.setValueAtTime(freq, now);
+
+              filter.type = 'lowpass';
+              filter.frequency.setValueAtTime(game.state === 'PLAYING' ? 280 : 140, now);
+              filter.frequency.exponentialRampToValueAtTime(65, now + 0.18);
+
+              const baseVol = game.state === 'PLAYING' ? 0.09 : 0.04;
+              gain.gain.setValueAtTime(baseVol, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+
+              osc.connect(filter);
+              filter.connect(gain);
+              gain.connect(this.ctx.destination);
+
+              osc.start(now);
+              osc.stop(now + 0.2);
+
+              // Amber Metallic Hi-Hat Tick on Off-Beats during active run
+              if (game.state === 'PLAYING' && this.stepIndex % 2 === 1) {
+                this.triggerNoiseTick(now, 0.025, 4200);
+              }
+
+              this.stepIndex++;
+            }
+            const dynamicTempo = game.state === 'PLAYING'
+              ? Math.max(125, 210 - (game.speed - game.baseSpeed) * 2.2)
+              : 240;
+            this.pulseTimer = setTimeout(tick, dynamicTempo);
+          };
+          tick();
+        }
+
+        triggerNoiseTick(now, volume, highpassFreq) {
+          if (!this.ctx || this.muted) return;
+          const bufferSize = this.ctx.sampleRate * 0.04;
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+
+          const hp = this.ctx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.setValueAtTime(highpassFreq, now);
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(volume, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+
+          noise.connect(hp);
+          hp.connect(gain);
+          gain.connect(this.ctx.destination);
+          noise.start(now);
+        }
+
+        playLaneShift() {
+          this.unlock();
+          if (!this.ctx || this.muted) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.exponentialRampToValueAtTime(340, now + 0.08);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.09);
+        }
+
+        playJump() {
+          this.unlock();
+          if (!this.ctx || this.muted) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(180, now);
+          osc.frequency.exponentialRampToValueAtTime(520, now + 0.16);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.17);
+        }
+
+        playSlide() {
+          this.unlock();
+          if (!this.ctx || this.muted) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(260, now);
+          osc.frequency.exponentialRampToValueAtTime(75, now + 0.18);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.19);
+        }
+
+        playFlipTrick() {
+          this.unlock();
+          if (!this.ctx || this.muted) return;
+          const now = this.ctx.currentTime;
+          const freqs = [440, 554.37, 659.25, 880];
+          freqs.forEach((f, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(f, now + idx * 0.03);
+            gain.gain.setValueAtTime(0.09, now + idx * 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.03 + 0.14);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + idx * 0.03);
+            osc.stop(now + idx * 0.03 + 0.15);
+          });
+        }
+
+        playSurge() {
+          this.unlock();
+          if (!this.ctx || this.muted) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.24);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        }
+
+        playCrimsonCrash() {
+          this.unlock();
+          if (!this.ctx || this.muted) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(130, now);
+          osc.frequency.exponentialRampToValueAtTime(28, now + 0.45);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.46);
+          this.triggerNoiseTick(now, 0.18, 400);
+        }
+
+        playReincarnate() {
+          this.unlock();
+          if (!this.ctx || this.muted) return;
+          const now = this.ctx.currentTime;
+          [220, 329.63, 440, 659.25].forEach((f) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, now);
+            osc.frequency.exponentialRampToValueAtTime(f * 1.5, now + 0.4);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.42);
+          });
+        }
+      }
+
+      const synth = new ObsidianSynth();
+
+      /* =========================================================================
+         3. THREE.JS 3D WEBGL SCENE, MATERIALS & RUNNER ARCHITECTURE
+         ========================================================================= */
+      const container = document.getElementById('webgl-container');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x08080B);
+      scene.fog = new THREE.FogExp2(0x120608, 0.017); // Volumetric crimson-obsidian abyss fog
+
+      const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 160);
+      camera.position.set(0, 5.2, 8.8);
+      camera.lookAt(0, 1.5, -14);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      container.appendChild(renderer.domElement);
+
+      // Strict Obsidian, Amber & Crimson Lighting Rig
+      const ambientLight = new THREE.AmbientLight(0x1A1A22, 1.3);
+      scene.add(ambientLight);
+
+      const amberKeyLight = new THREE.DirectionalLight(0xF59E0B, 1.65);
+      amberKeyLight.position.set(6, 16, 10);
+      scene.add(amberKeyLight);
+
+      const crimsonAbyssLight = new THREE.PointLight(0xDC2626, 2.2, 48);
+      crimsonAbyssLight.position.set(0, -3.5, -16);
+      scene.add(crimsonAbyssLight);
+
+      const runnerGlowLight = new THREE.PointLight(0xFCD34D, 1.2, 10);
+      runnerGlowLight.position.set(0, 2.5, 0);
+      scene.add(runnerGlowLight);
+
+      // Shared Obsidian, Amber, and Crimson Materials
+      const matObsidianDeck = new THREE.MeshStandardMaterial({
+        color: 0x111116,
+        roughness: 0.35,
+        metalness: 0.75
+      });
+
+      const matObsidianElevated = new THREE.MeshStandardMaterial({
+        color: 0x1A1A22,
+        roughness: 0.25,
+        metalness: 0.85
+      });
+
+      const matAmberConduit = new THREE.MeshStandardMaterial({
+        color: 0xF59E0B,
+        emissive: 0xD97706,
+        emissiveIntensity: 0.9,
+        roughness: 0.2
+      });
+
+      const matAmberBright = new THREE.MeshStandardMaterial({
+        color: 0xFCD34D,
+        emissive: 0xF59E0B,
+        emissiveIntensity: 1.2,
+        roughness: 0.15
+      });
+
+      const matCrimsonHazard = new THREE.MeshStandardMaterial({
+        color: 0xDC2626,
+        emissive: 0x991B1B,
+        emissiveIntensity: 1.1,
+        roughness: 0.2
+      });
+
+      const matCrimsonLaser = new THREE.MeshStandardMaterial({
+        color: 0xEF4444,
+        emissive: 0xDC2626,
+        emissiveIntensity: 1.5,
+        transparent: true,
+        opacity: 0.9
+      });
+
+      // Build Suspended 3-Lane Obsidian Causeway
+      const LANE_WIDTH = 2.4;
+      const LANES_X = [-LANE_WIDTH, 0, LANE_WIDTH];
+      const TRACK_LENGTH = 180;
+
+      const causewayGroup = new THREE.Group();
+      scene.add(causewayGroup);
+
+      const mainDeckGeo = new THREE.BoxGeometry(LANE_WIDTH * 3 + 1.2, 0.8, TRACK_LENGTH);
+      const mainDeckMesh = new THREE.Mesh(mainDeckGeo, matObsidianDeck);
+      mainDeckMesh.position.set(0, -0.4, -TRACK_LENGTH / 2 + 16);
+      causewayGroup.add(mainDeckMesh);
+
+      // Glowing Amber Outer Rails & Lane Dividers
+      const railGeo = new THREE.BoxGeometry(0.18, 0.24, TRACK_LENGTH);
+      [-LANE_WIDTH * 1.5 - 0.45, LANE_WIDTH * 1.5 + 0.45].forEach((xPos) => {
+        const rail = new THREE.Mesh(railGeo, matAmberConduit);
+        rail.position.set(xPos, 0.08, -TRACK_LENGTH / 2 + 16);
+        causewayGroup.add(rail);
+      });
+
+      const dividerGeo = new THREE.BoxGeometry(0.06, 0.04, TRACK_LENGTH);
+      [-LANE_WIDTH * 0.5, LANE_WIDTH * 0.5].forEach((xPos) => {
+        const div = new THREE.Mesh(dividerGeo, matAmberConduit);
+        div.position.set(xPos, 0.02, -TRACK_LENGTH / 2 + 16);
+        causewayGroup.add(div);
+      });
+
+      // Scrolling Transverse Amber Ribs & Obsidian Abyss Monoliths for High-Speed Motion Sense
+      const trackRibs = [];
+      const ribGeo = new THREE.BoxGeometry(LANE_WIDTH * 3 + 0.8, 0.03, 0.14);
+      for (let i = 0; i < 32; i++) {
+        const rib = new THREE.Mesh(ribGeo, matAmberConduit);
+        rib.position.set(0, 0.015, 12 - i * 5.5);
+        causewayGroup.add(rib);
+        trackRibs.push(rib);
+      }
+
+      const abyssPillars = [];
+      const pillarGeo = new THREE.BoxGeometry(1.4, 24, 1.4);
+      for (let i = 0; i < 20; i++) {
+        const side = i % 2 === 0 ? -1 : 1;
+        const pillar = new THREE.Mesh(pillarGeo, matObsidianElevated);
+        pillar.position.set(side * (9 + (i % 3) * 3.5), -8, 8 - i * 8.5);
+        scene.add(pillar);
+        abyssPillars.push(pillar);
+      }
+
+      // Build Articulated Obsidian-and-Amber 3D Runner Figure
+      const runnerRoot = new THREE.Group();
+      scene.add(runnerRoot);
+
+      const runnerBodyGroup = new THREE.Group();
+      runnerRoot.add(runnerBodyGroup);
+
+      // Torso (Obsidian Armor Core with Amber Spine Strip)
+      const torsoMesh = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.05, 0.46), matObsidianElevated);
+      torsoMesh.position.y = 1.25;
+      runnerBodyGroup.add(torsoMesh);
+
+      const coreStrip = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.82, 0.5), matAmberBright);
+      coreStrip.position.y = 1.25;
+      runnerBodyGroup.add(coreStrip);
+
+      // Visor Head
+      const headMesh = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.52, 0.52), matObsidianDeck);
+      headMesh.position.y = 2.08;
+      runnerBodyGroup.add(headMesh);
+
+      const visorMesh = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 0.55), matAmberBright);
+      visorMesh.position.y = 2.1;
+      runnerBodyGroup.add(visorMesh);
+
+      // Limbs for Running Stride Animation
+      const limbGeo = new THREE.BoxGeometry(0.24, 0.78, 0.26);
+      const leftLeg = new THREE.Mesh(limbGeo, matObsidianDeck);
+      leftLeg.position.set(-0.22, 0.42, 0);
+      runnerBodyGroup.add(leftLeg);
+
+      const rightLeg = new THREE.Mesh(limbGeo, matObsidianDeck);
+      rightLeg.position.set(0.22, 0.42, 0);
+      runnerBodyGroup.add(rightLeg);
+
+      const armGeo = new THREE.BoxGeometry(0.2, 0.7, 0.22);
+      const leftArm = new THREE.Mesh(armGeo, matAmberConduit);
+      leftArm.position.set(-0.52, 1.25, 0);
+      runnerBodyGroup.add(leftArm);
+
+      const rightArm = new THREE.Mesh(armGeo, matAmberConduit);
+      rightArm.position.set(0.52, 1.25, 0);
+      runnerBodyGroup.add(rightArm);
+
+      // Particle Pool (Amber Trick Sparks & Crimson Impact Shatter)
+      const particles = [];
+      const particleGeo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
+
+      function spawnBurst(x, y, z, colorHex, count = 18, speedScale = 1) {
+        const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+        for (let i = 0; i < count; i++) {
+          const p = new THREE.Mesh(particleGeo, mat);
+          p.position.set(x, y, z);
+          const angle = Math.random() * Math.PI * 2;
+          const elev = (Math.random() - 0.2) * 8 * speedScale;
+          const spd = (2.5 + Math.random() * 6.5) * speedScale;
+          p.userData = {
+            vx: Math.cos(angle) * spd,
+            vy: elev,
+            vz: Math.sin(angle) * spd,
+            life: 0.45 + Math.random() * 0.35
+          };
+          scene.add(p);
+          particles.push(p);
+        }
+      }
+
+      /* =========================================================================
+         4. 3D OBSTACLE & PLATFORM SEGMENT FACTORY
+         ========================================================================= */
+      const activeEntities = [];
+
+      function clearAllEntities() {
+        for (let i = activeEntities.length - 1; i >= 0; i--) {
+          scene.remove(activeEntities[i].mesh);
+        }
+        activeEntities.length = 0;
+      }
+
+      function spawnObstaclePiece(type, laneIdx, zPos) {
+        if (!type || type === 'EMPTY') return;
+        const xPos = LANES_X[laneIdx];
+        const group = new THREE.Group();
+        group.position.set(xPos, 0, zPos);
+
+        let entityMeta = {
+          type,
+          lane: laneIdx,
+          mesh: group,
+          triggered: false
+        };
+
+        if (type === 'LOW_WALL') {
+          // Low Crimson Barrier Wall (Jump Over)
+          const wall = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.15, 0.65), matCrimsonHazard);
+          wall.position.y = 0.58;
+          group.add(wall);
+
+          const cap = new THREE.Mesh(new THREE.BoxGeometry(1.96, 0.12, 0.72), matCrimsonLaser);
+          cap.position.y = 1.16;
+          group.add(cap);
+        } else if (type === 'HIGH_LASER') {
+          // High Crimson Laser Gate (Slide Under)
+          const pillarL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.7, 0.35), matObsidianElevated);
+          pillarL.position.set(-0.88, 1.35, 0);
+          group.add(pillarL);
+
+          const pillarR = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.7, 0.35), matObsidianElevated);
+          pillarR.position.set(0.88, 1.35, 0);
+          group.add(pillarR);
+
+          const topBeam = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.25, 0.4), matObsidianDeck);
+          topBeam.position.set(0, 2.65, 0);
+          group.add(topBeam);
+
+          const laserField = new THREE.Mesh(new THREE.BoxGeometry(1.65, 1.25, 0.16), matCrimsonLaser);
+          laserField.position.set(0, 1.85, 0); // Clearance below y = 1.22
+          group.add(laserField);
+        } else if (type === 'RAMP') {
+          // Amber Launch Ramp leading onto Elevated Sky-Bridge height
+          const rampGeo = new THREE.BoxGeometry(1.95, 0.28, 3.6);
+          const rampMesh = new THREE.Mesh(rampGeo, matAmberConduit);
+          rampMesh.position.set(0, 0.95, 0);
+          rampMesh.rotation.x = 0.48;
+          group.add(rampMesh);
+
+          const baseStrut = new THREE.Mesh(new THREE.BoxGeometry(1.85, 1.8, 0.4), matObsidianElevated);
+          baseStrut.position.set(0, 0.9, -1.4);
+          group.add(baseStrut);
+        } else if (type === 'BRIDGE') {
+          // Elevated Obsidian Sky-Bridge Deck (Run across top at y = 2.0)
+          const deck = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.32, 6.2), matObsidianElevated);
+          deck.position.set(0, 1.95, 0);
+          group.add(deck);
+
+          const edgeTrim = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.1, 6.24), matAmberBright);
+          edgeTrim.position.set(0, 2.11, 0);
+          group.add(edgeTrim);
+
+          const supportA = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1.9, 0.35), matObsidianDeck);
+          supportA.position.set(0, 0.95, 2.2);
+          group.add(supportA);
+
+          const supportB = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1.9, 0.35), matObsidianDeck);
+          supportB.position.set(0, 0.95, -2.2);
+          group.add(supportB);
+        } else if (type === 'SURGE') {
+          // Amber Kinetic Surge Pad (Speed & Multiplier Boost)
+          const padBase = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.12, 2.2), matObsidianElevated);
+          padBase.position.y = 0.06;
+          group.add(padBase);
+
+          const chevron = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.16, 1.6), matAmberBright);
+          chevron.position.y = 0.1;
+          group.add(chevron);
+        }
+
+        scene.add(group);
+        activeEntities.push(entityMeta);
+      }
+
+      /* =========================================================================
+         5. CORE GAME LOOP, PHYSICS, COLLISIONS & REINCARNATION STATE
+         ========================================================================= */
+      const REINCARNATION_COST = 25.0;
+
+      const game = {
+        state: 'MENU', // MENU | PLAYING | HITSTOP | REINCARNATE
+        selectedCourse: null, // null = Infinite Procedural Conduit
+        sequenceQueue: [],
+        sequenceIndex: 0,
+        nextSpawnZ: -28,
+        baseSpeed: 23,
+        speed: 23,
+        distance: 0,
+        multiplier: 1.0,
+        runEssence: 0,
+        // Runner kinematics
+        currentLane: 1,
+        targetX: 0,
+        posX: 0,
+        posY: 0,
+        velY: 0,
+        gravity: -46,
+        jumpForce: 17.5,
+        isGrounded: true,
+        groundHeight: 0,
+        isSliding: false,
+        slideTimer: 0,
+        flipAngle: 0,
+        isFlipping: false,
+        surgeTimer: 0,
+        invulnTimer: 0,
+        runCycle: 0
+      };
+
+      function showToast(text) {
+        const toast = document.getElementById('trick-toast');
+        const toastText = document.getElementById('trick-toast-text');
+        toastText.textContent = text;
+        toast.style.opacity = '1';
+        clearTimeout(toast._hideTimer);
+        toast._hideTimer = setTimeout(() => {
+          toast.style.opacity = '0';
+        }, 1150);
+      }
+
+      function showSystemBanner(text) {
+        const banner = document.getElementById('system-banner');
+        banner.textContent = text;
+        banner.style.opacity = '1';
+        clearTimeout(banner._timer);
+        banner._timer = setTimeout(() => {
+          banner.style.opacity = '0';
+        }, 2100);
+      }
+
+      function generateProceduralRow() {
+        const patterns = [
+          ['LOW_WALL', 'EMPTY', 'SURGE'],
+          ['EMPTY', 'HIGH_LASER', 'EMPTY'],
+          ['RAMP', 'BRIDGE', 'LOW_WALL'],
+          ['HIGH_LASER', 'EMPTY', 'HIGH_LASER'],
+          ['LOW_WALL', 'SURGE', 'LOW_WALL'],
+          ['EMPTY', 'RAMP', 'EMPTY'],
+          ['LOW_WALL', 'HIGH_LASER', 'EMPTY'],
+          ['SURGE', 'LOW_WALL', 'HIGH_LASER']
+        ];
+        return patterns[Math.floor(Math.random() * patterns.length)];
+      }
+
+      function spawnNextRow() {
+        let rowLanes;
+        if (game.selectedCourse && game.selectedCourse.segments && game.selectedCourse.segments.length > 0) {
+          const seg = game.selectedCourse.segments[game.sequenceIndex % game.selectedCourse.segments.length];
+          rowLanes = seg.lanes;
+          game.sequenceIndex++;
+        } else {
+          rowLanes = generateProceduralRow();
+        }
+
+        for (let lane = 0; lane < 3; lane++) {
+          spawnObstaclePiece(rowLanes[lane], lane, game.nextSpawnZ);
+        }
+        game.nextSpawnZ -= 14.5;
+      }
+
+      function startRun(courseObj = game.selectedCourse) {
+        synth.unlock();
+        game.selectedCourse = courseObj;
+        clearAllEntities();
+
+        game.state = 'PLAYING';
+        game.sequenceIndex = 0;
+        game.nextSpawnZ = -30;
+        game.baseSpeed = 23;
+        game.speed = 23;
+        game.distance = 0;
+        game.multiplier = 1.0;
+        game.runEssence = 0;
+
+        game.currentLane = 1;
+        game.targetX = LANES_X[1];
+        game.posX = 0;
+        game.posY = 0;
+        game.velY = 0;
+        game.isGrounded = true;
+        game.groundHeight = 0;
+        game.isSliding = false;
+        game.slideTimer = 0;
+        game.isFlipping = false;
+        game.flipAngle = 0;
+        game.surgeTimer = 0;
+        game.invulnTimer = 0;
+
+        runnerRoot.position.set(0, 0, 0);
+        runnerBodyGroup.rotation.set(0, 0, 0);
+        runnerBodyGroup.scale.set(1, 1, 1);
+
+        // Populate initial horizon rows
+        for (let i = 0; i < 9; i++) {
+          spawnNextRow();
+        }
+
+        document.getElementById('main-hub-overlay').classList.add('hidden');
+        document.getElementById('reincarnation-overlay').classList.add('hidden');
+        document.getElementById('gameplay-hud').classList.remove('hidden');
+
+        const hintBar = document.getElementById('touch-hint-bar');
+        hintBar.style.opacity = '1';
+        setTimeout(() => {
+          hintBar.style.opacity = '0.35';
+        }, 4500);
+
+        updateHUD();
+      }
+
+      function triggerCollisionImpact() {
+        game.state = 'HITSTOP';
+        synth.playCrimsonCrash();
+        spawnBurst(game.posX, game.posY + 1.1, 0, 0xEF4444, 28, 1.35);
+        spawnBurst(game.posX, game.posY + 1.1, 0, 0xDC2626, 20, 0.9);
+
+        if (game.distance > appState.bestDistance) {
+          appState.bestDistance = Math.floor(game.distance);
+          saveState();
+        }
+
+        // Brief dramatic hit-stop freeze before opening Astral Threshold overlay
+        setTimeout(() => {
+          game.state = 'REINCARNATE';
+          document.getElementById('gameplay-hud').classList.add('hidden');
+          document.getElementById('death-distance').textContent = `${Math.floor(game.distance)}m`;
+          document.getElementById('death-essence').textContent = `+${game.runEssence.toFixed(2)} BB`;
+
+          const btnReincarnate = document.getElementById('btn-reincarnate-now');
+          const costLabel = document.getElementById('reincarnate-cost-label');
+          if (appState.vaultBalance >= REINCARNATION_COST) {
+            btnReincarnate.disabled = false;
+            btnReincarnate.classList.remove('opacity-45');
+            costLabel.textContent = `SPEND ${REINCARNATION_COST.toFixed(2)} BB • AMBER SHOCKWAVE CLEAR`;
+          } else {
+            btnReincarnate.disabled = true;
+            btnReincarnate.classList.add('opacity-45');
+            costLabel.textContent = `INSUFFICIENT VAULT (${appState.vaultBalance.toFixed(2)} / 25.00 BB)`;
+          }
+
+          document.getElementById('reincarnation-overlay').classList.remove('hidden');
+        }, 380);
+      }
+
+      function executeReincarnation() {
+        if (appState.vaultBalance < REINCARNATION_COST) {
+          showSystemBanner('INSUFFICIENT BUTTER BANK ESSENCE');
+          return;
+        }
+        recordTransaction('Astral Reincarnation Rite', -REINCARNATION_COST);
+        synth.playReincarnate();
+
+        // Purge nearby hazards with an Amber Shockwave
+        for (let i = activeEntities.length - 1; i >= 0; i--) {
+          if (activeEntities[i].mesh.position.z > -38) {
+            spawnBurst(activeEntities[i].mesh.position.x, 1.0, activeEntities[i].mesh.position.z, 0xF59E0B, 10, 1.1);
+            scene.remove(activeEntities[i].mesh);
+            activeEntities.splice(i, 1);
+          }
+        }
+        spawnBurst(game.posX, game.posY + 1.2, 0, 0xFCD34D, 32, 1.5);
+
+        game.posY = Math.max(game.posY, 0.2);
+        game.velY = 8;
+        game.isGrounded = false;
+        game.isSliding = false;
+        game.invulnTimer = 2.0;
+        game.state = 'PLAYING';
+
+        document.getElementById('reincarnation-overlay').classList.add('hidden');
+        document.getElementById('gameplay-hud').classList.remove('hidden');
+        showToast('REINCARNATED • AMBER SHOCKWAVE');
+      }
+
+      function settleToButterBank() {
+        const earned = Number(game.runEssence.toFixed(2));
+        if (earned > 0) {
+          const title = game.selectedCourse ? game.selectedCourse.name : 'Obsidian Conduit';
+          recordTransaction(`Run Settlement (${title})`, earned);
+        }
+        game.state = 'MENU';
+        document.getElementById('reincarnation-overlay').classList.add('hidden');
+        document.getElementById('gameplay-hud').classList.add('hidden');
+        document.getElementById('main-hub-overlay').classList.remove('hidden');
+        updateSelectedCourseUI();
+        openLedgerModal();
+      }
+
+      /* =========================================================================
+         6. MOBILE-EXCLUSIVE TOUCH & POINTER GESTURE RECOGNIZER
+         ========================================================================= */
+      let gestureStartX = 0;
+      let gestureStartY = 0;
+      let gestureStartTime = 0;
+      let gestureActive = false;
+
+      function handleLaneMove(deltaLane) {
+        if (game.state !== 'PLAYING') return;
+        const nextLane = Math.max(0, Math.min(2, game.currentLane + deltaLane));
+        if (nextLane !== game.currentLane) {
+          game.currentLane = nextLane;
+          game.targetX = LANES_X[nextLane];
+          synth.playLaneShift();
+        }
+      }
+
+      function handleJumpOrFlip() {
+        if (game.state !== 'PLAYING') return;
+        if (game.isGrounded) {
+          game.velY = game.jumpForce;
+          game.isGrounded = false;
+          game.isSliding = false;
+          game.slideTimer = 0;
+          synth.playJump();
+        } else if (!game.isFlipping) {
+          // Mid-air tap executes 360 kinetic flip
+          game.isFlipping = true;
+          game.flipAngle = 0;
+          game.multiplier = Number((game.multiplier + 0.5).toFixed(1));
+          game.runEssence += 1.25 * game.multiplier;
+          synth.playFlipTrick();
+          spawnBurst(game.posX, game.posY + 1.0, 0, 0xFCD34D, 16, 1.0);
+          showToast(`AERIAL 360° • ${game.multiplier.toFixed(1)}x`);
+        }
+      }
+
+      function handleSlideOrSlam() {
+        if (game.state !== 'PLAYING') return;
+        if (!game.isGrounded) {
+          // Fast-fall slam when airborne
+          game.velY = -36;
+          game.isSliding = true;
+          game.slideTimer = 0.65;
+          synth.playSlide();
+        } else {
+          game.isSliding = true;
+          game.slideTimer = 0.68;
+          synth.playSlide();
+        }
+      }
+
+      const webglEl = document.getElementById('webgl-container');
+
+      webglEl.addEventListener('touchstart', (e) => {
+        synth.unlock();
+        if (e.touches.length > 0) {
+          gestureStartX = e.touches[0].clientX;
+          gestureStartY = e.touches[0].clientY;
+          gestureStartTime = performance.now();
+          gestureActive = true;
+        }
+      }, { passive: true });
+
+      webglEl.addEventListener('touchend', (e) => {
+        if (!gestureActive || e.changedTouches.length === 0) return;
+        gestureActive = false;
+        const dx = e.changedTouches[0].clientX - gestureStartX;
+        const dy = e.changedTouches[0].clientY - gestureStartY;
+        const absX = Math.abs(dx);
+        const absY = Math.abs(dy);
+        const swipeThreshold = 26;
+
+        if (absX < swipeThreshold && absY < swipeThreshold) {
+          // Crisp Tap -> Mid-air 360 flip (or jump if grounded)
+          if (!game.isGrounded) {
+            handleJumpOrFlip();
+          }
+          return;
+        }
+
+        if (absX > absY) {
+          handleLaneMove(dx < 0 ? -1 : 1);
+        } else {
+          if (dy < 0) {
+            handleJumpOrFlip();
+          } else {
+            handleSlideOrSlam();
+          }
+        }
+      }, { passive: true });
+
+      // Pointer drag fallback for touch-emulated screens
+      webglEl.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch') return;
+        synth.unlock();
+        gestureStartX = e.clientX;
+        gestureStartY = e.clientY;
+        gestureActive = true;
+      });
+
+      webglEl.addEventListener('pointerup', (e) => {
+        if (e.pointerType === 'touch' || !gestureActive) return;
+        gestureActive = false;
+        const dx = e.clientX - gestureStartX;
+        const dy = e.clientY - gestureStartY;
+        const absX = Math.abs(dx);
+        const absY = Math.abs(dy);
+        if (absX < 20 && absY < 20) {
+          if (!game.isGrounded) handleJumpOrFlip();
+          return;
+        }
+        if (absX > absY) {
+          handleLaneMove(dx < 0 ? -1 : 1);
+        } else if (dy < 0) {
+          handleJumpOrFlip();
+        } else {
+          handleSlideOrSlam();
+        }
+      });
+
+      /* =========================================================================
+         7. SIMULATION UPDATE & COLLISION RESOLUTION
+         ========================================================================= */
+      function updateHUD() {
+        document.getElementById('hud-distance').textContent = `${Math.floor(game.distance)}m`;
+        document.getElementById('hud-multiplier').textContent = `${game.multiplier.toFixed(1)}x`;
+        document.getElementById('hud-run-essence').textContent = `+${game.runEssence.toFixed(2)} BB`;
+      }
+
+      function updateSimulation(dt) {
+        // Update particle bursts in all states
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.userData.life -= dt;
+          if (p.userData.life <= 0) {
+            scene.remove(p);
+            particles.splice(i, 1);
+            continue;
+          }
+          p.userData.vy -= 18 * dt;
+          p.position.x += p.userData.vx * dt;
+          p.position.y += p.userData.vy * dt;
+          p.position.z += p.userData.vz * dt;
+          p.scale.setScalar(Math.max(0.05, p.userData.life * 1.6));
+        }
+
+        if (game.state === 'MENU') {
+          // Ambient showcase orbit in menu state
+          const t = performance.now() * 0.001;
+          runnerRoot.position.set(0, Math.sin(t * 2.5) * 0.08, 0);
+          runnerBodyGroup.rotation.y = Math.sin(t * 0.8) * 0.35;
+          camera.position.x = Math.sin(t * 0.4) * 1.2;
+          camera.lookAt(0, 1.4, -12);
+          return;
+        }
+
+        if (game.state !== 'PLAYING') return;
+
+        // Progressive velocity curve + surge boost
+        if (game.surgeTimer > 0) {
+          game.surgeTimer -= dt;
+        }
+        if (game.invulnTimer > 0) {
+          game.invulnTimer -= dt;
+        }
+
+        game.baseSpeed = Math.min(44, 23 + game.distance * 0.014);
+        game.speed = game.baseSpeed + (game.surgeTimer > 0 ? 10 : 0);
+
+        const stepZ = game.speed * dt;
+        game.distance += stepZ * 0.55;
+        game.runEssence += (stepZ * 0.018) * game.multiplier;
+
+        // Scroll track ribs & abyss monoliths
+        for (let i = 0; i < trackRibs.length; i++) {
+          trackRibs[i].position.z += stepZ;
+          if (trackRibs[i].position.z > 14) {
+            trackRibs[i].position.z -= 32 * 5.5;
+          }
+        }
+        for (let i = 0; i < abyssPillars.length; i++) {
+          abyssPillars[i].position.z += stepZ * 0.85;
+          if (abyssPillars[i].position.z > 16) {
+            abyssPillars[i].position.z -= 20 * 8.5;
+          }
+        }
+
+        // Smooth lane interpolation & banking roll
+        const prevX = game.posX;
+        game.posX += (game.targetX - game.posX) * Math.min(1, dt * 16);
+        const lateralVel = (game.posX - prevX) / Math.max(dt, 0.001);
+
+        // Slide timer & collider height compression
+        if (game.isSliding) {
+          game.slideTimer -= dt;
+          if (game.slideTimer <= 0) {
+            game.isSliding = false;
+          }
+        }
+
+        // Determine support height (0 on main causeway, or 2.12 atop an Elevated Sky-Bridge)
+        let supportY = 0;
+        for (let i = 0; i < activeEntities.length; i++) {
+          const ent = activeEntities[i];
+          if (ent.type === 'BRIDGE' && ent.lane === game.currentLane) {
+            const zDist = Math.abs(ent.mesh.position.z);
+            if (zDist < 3.2 && game.posY >= 1.65) {
+              supportY = 2.12;
+              break;
+            }
+          }
+        }
+        game.groundHeight = supportY;
+
+        // Vertical gravity & landing
+        if (!game.isGrounded || game.posY > game.groundHeight) {
+          game.velY += game.gravity * dt;
+          game.posY += game.velY * dt;
+          if (game.posY <= game.groundHeight) {
+            game.posY = game.groundHeight;
+            game.velY = 0;
+            game.isGrounded = true;
+            game.isFlipping = false;
+            game.flipAngle = 0;
+          } else {
+            game.isGrounded = false;
+          }
+        }
+
+        // Runner visual posture & stride
+        runnerRoot.position.set(game.posX, game.posY, 0);
+        runnerGlowLight.position.set(game.posX, game.posY + 2.4, 0.5);
+
+        runnerBodyGroup.rotation.y = 0;
+        runnerBodyGroup.rotation.z = -lateralVel * 0.025;
+
+        if (game.isFlipping) {
+          game.flipAngle += dt * 13.5;
+          runnerBodyGroup.rotation.x = -game.flipAngle;
+        } else {
+          runnerBodyGroup.rotation.x = game.isSliding ? 0.55 : 0.08;
+        }
+
+        const targetScaleY = game.isSliding ? 0.48 : 1.0;
+        runnerBodyGroup.scale.y += (targetScaleY - runnerBodyGroup.scale.y) * Math.min(1, dt * 18);
+
+        // Limb stride cycle
+        game.runCycle += dt * (game.speed * 0.62);
+        const swing = game.isGrounded && !game.isSliding ? Math.sin(game.runCycle) * 0.75 : 0.25;
+        leftLeg.rotation.x = swing;
+        rightLeg.rotation.x = -swing;
+        leftArm.rotation.x = -swing * 0.8;
+        rightArm.rotation.x = swing * 0.8;
+
+        // Invulnerability flicker after reincarnation
+        runnerRoot.visible = game.invulnTimer > 0 ? Math.floor(game.invulnTimer * 18) % 2 === 0 : true;
+
+        // Camera smooth follow
+        camera.position.x += (game.posX * 0.48 - camera.position.x) * Math.min(1, dt * 8);
+        camera.position.y += ((5.2 + game.posY * 0.55) - camera.position.y) * Math.min(1, dt * 6);
+        camera.lookAt(game.posX * 0.3, 1.5 + game.posY * 0.4, -14);
+
+        // Advance 3D entities & check collisions
+        game.nextSpawnZ += stepZ;
+        while (game.nextSpawnZ > -115) {
+          spawnNextRow();
+        }
+
+        const runnerBottom = game.posY;
+        const runnerTop = game.posY + (game.isSliding ? 1.05 : 2.25);
+
+        for (let i = activeEntities.length - 1; i >= 0; i--) {
+          const ent = activeEntities[i];
+          ent.mesh.position.z += stepZ;
+          const z = ent.mesh.position.z;
+
+          if (z > 14) {
+            scene.remove(ent.mesh);
+            activeEntities.splice(i, 1);
+            continue;
+          }
+
+          if (ent.lane === game.currentLane) {
+            if (ent.type === 'RAMP' && !ent.triggered && z > -2.0 && z < 1.8 && runnerBottom < 1.5) {
+              ent.triggered = true;
+              game.velY = 19.5;
+              game.isGrounded = false;
+              game.isSliding = false;
+              synth.playJump();
+              spawnBurst(game.posX, game.posY + 0.4, 0, 0xF59E0B, 14, 0.9);
+              showToast('AMBER LAUNCH RAMP');
+            } else if (ent.type === 'SURGE' && !ent.triggered && Math.abs(z) < 1.2 && runnerBottom < 0.8) {
+              ent.triggered = true;
+              game.surgeTimer = 2.4;
+              game.multiplier = Number((game.multiplier + 0.2).toFixed(1));
+              game.runEssence += 2.5 * game.multiplier;
+              synth.playSurge();
+              spawnBurst(game.posX, 0.4, 0, 0xFCD34D, 18, 1.1);
+              showToast(`KINETIC SURGE • ${game.multiplier.toFixed(1)}x`);
+            } else if (game.invulnTimer <= 0) {
+              if (ent.type === 'LOW_WALL' && Math.abs(z) < 0.55) {
+                // Wall spans y = 0 to 1.22
+                if (runnerBottom < 1.12) {
+                  triggerCollisionImpact();
+                  return;
+                }
+              } else if (ent.type === 'HIGH_LASER' && Math.abs(z) < 0.45) {
+                // High laser field spans y = 1.22 to 2.55; safe when sliding (runnerTop ~ 1.05) or leaping over 2.55
+                if (runnerTop > 1.24 && runnerBottom < 2.5) {
+                  triggerCollisionImpact();
+                  return;
+                }
+              }
+            }
+          }
+        }
+
+        updateHUD();
+      }
+
+      let lastFrameTime = performance.now();
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+        updateSimulation(dt);
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      /* =========================================================================
+         8. UI CONTROLLERS: TABS, 3D ARCHITECT BUILDER, SWEET SHOP & LEDGER
+         ========================================================================= */
+      let selectedBuilderPiece = 'LOW_WALL';
+      const architectGrid = Array.from({ length: 12 }, () => ['EMPTY', 'EMPTY', 'EMPTY']);
+
+      const PIECE_LABELS = {
+        EMPTY: { text: '—', cls: 'bg-[#111116] text-[#FCD34D]/35 border-[#1A1A22]' },
+        LOW_WALL: { text: 'WALL', cls: 'bg-[#991B1B]/55 text-[#EF4444] border-[#EF4444]' },
+        HIGH_LASER: { text: 'LASER', cls: 'bg-[#DC2626]/45 text-[#FCD34D] border-[#DC2626]' },
+        RAMP: { text: 'RAMP', cls: 'bg-[#D97706]/45 text-[#FCD34D] border-[#F59E0B]' },
+        BRIDGE: { text: 'BRIDGE', cls: 'bg-[#1A1A22] text-[#F59E0B] border-[#FCD34D]' },
+        SURGE: { text: 'SURGE', cls: 'bg-[#F59E0B] text-[#08080B] border-[#FCD34D]' }
+      };
+
+      function renderArchitectGrid() {
+        const gridEl = document.getElementById('architect-grid-container');
+        gridEl.innerHTML = '';
+        for (let r = 0; r < 12; r++) {
+          const rowDiv = document.createElement('div');
+          rowDiv.className = 'grid grid-cols-4 gap-1.5 items-center py-0.5';
+
+          const segLabel = document.createElement('span');
+          segLabel.className = 'text-center font-mono-tech text-[10px] font-bold text-[#F59E0B]/75';
+          segLabel.textContent = `S${String(r + 1).padStart(2, '0')}`;
+          rowDiv.appendChild(segLabel);
+
+          for (let c = 0; c < 3; c++) {
+            const piece = architectGrid[r][c];
+            const meta = PIECE_LABELS[piece] || PIECE_LABELS.EMPTY;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `py-1.5 px-1 rounded-lg border text-[10px] font-mono-tech font-extrabold tracking-tight transition active:scale-95 ${meta.cls}`;
+            btn.textContent = meta.text;
+            btn.addEventListener('click', () => {
+              architectGrid[r][c] = architectGrid[r][c] === selectedBuilderPiece ? 'EMPTY' : selectedBuilderPiece;
+              renderArchitectGrid();
+            });
+            rowDiv.appendChild(btn);
+          }
+          gridEl.appendChild(rowDiv);
+        }
+      }
+
+      document.querySelectorAll('.palette-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedBuilderPiece = btn.dataset.piece;
+          document.querySelectorAll('.palette-btn').forEach((b) => {
+            b.classList.remove('border-2', 'border-[#EF4444]', 'border-[#F59E0B]', 'bg-[#991B1B]/40', 'bg-[#D97706]/30');
+            b.classList.add('border', 'bg-[#1A1A22]');
+          });
+          btn.classList.remove('border', 'bg-[#1A1A22]');
+          btn.classList.add('border-2', 'border-[#F59E0B]', 'bg-[#D97706]/30');
+        });
+      });
+
+      document.getElementById('btn-clear-grid').addEventListener('click', () => {
+        for (let r = 0; r < 12; r++) {
+          architectGrid[r] = ['EMPTY', 'EMPTY', 'EMPTY'];
+        }
+        renderArchitectGrid();
+        showSystemBanner('ARCHITECT MATRIX CLEARED');
+      });
+
+      function buildCourseFromGrid() {
+        const rawTitle = document.getElementById('input-course-name').value.trim();
+        const title = rawTitle.length > 0 ? rawTitle : 'Custom Obsidian Run';
+        return {
+          id: 'custom_' + Date.now(),
+          name: title,
+          author: 'You (Architect)',
+          difficulty: 'CUSTOM',
+          segments: architectGrid.map((lanes) => ({ lanes: [...lanes] }))
+        };
+      }
+
+      document.getElementById('btn-test-custom-course').addEventListener('click', () => {
+        const customCourse = buildCourseFromGrid();
+        updateSelectedCourseUI(customCourse);
+        startRun(customCourse);
+      });
+
+      document.getElementById('btn-publish-course').addEventListener('click', () => {
+        const customCourse = buildCourseFromGrid();
+        appState.customCourses.unshift(customCourse);
+        saveState();
+        renderPantryCatalog();
+        updateSelectedCourseUI(customCourse);
+        switchTab('pantry');
+        showSystemBanner(`PUBLISHED "${customCourse.name.toUpperCase()}" TO SWEET SHOP`);
+      });
+
+      function renderPantryCatalog() {
+        const listEl = document.getElementById('pantry-course-list');
+        listEl.innerHTML = '';
+        const allCourses = [...appState.customCourses, ...PRELOADED_COURSES];
+
+        allCourses.forEach((course) => {
+          const isSelected = game.selectedCourse && game.selectedCourse.id === course.id;
+          const card = document.createElement('div');
+          card.className = `p-3 rounded-2xl border transition flex items-center justify-between gap-2 ${
+            isSelected
+              ? 'bg-[#1A1A22] border-[#F59E0B] shadow-[0_0_15px_rgba(245,158,11,0.25)]'
+              : 'bg-[#08080B]/90 border-[#1A1A22] hover:border-[#D97706]/50'
+          }`;
+
+          card.innerHTML = `
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-sm font-extrabold text-[#FCD34D]">${course.name}</span>
+                <span class="px-1.5 py-0.5 rounded bg-[#991B1B]/45 border border-[#DC2626]/60 font-mono-tech text-[9px] font-extrabold text-[#EF4444]">
+                  ${course.difficulty}
+                </span>
+              </div>
+              <div class="text-[11px] text-[#F59E0B]/75 mt-0.5">
+                By ${course.author} • ${course.segments.length} 3D Segments
+              </div>
+            </div>
+            <button type="button" class="px-3 py-2 rounded-xl btn-amber text-[11px] font-extrabold uppercase tracking-wider shrink-0">
+              DEPLOY
+            </button>
+          `;
+
+          card.querySelector('button').addEventListener('click', () => {
+            updateSelectedCourseUI(course);
+            startRun(course);
+          });
+
+          listEl.appendChild(card);
+        });
+      }
+
+      function updateSelectedCourseUI(course = game.selectedCourse) {
+        game.selectedCourse = course;
+        const titleEl = document.getElementById('run-selected-course-title');
+        const metaEl = document.getElementById('run-selected-course-meta');
+        const pillName = document.getElementById('active-course-name');
+
+        if (course) {
+          titleEl.textContent = course.name.toUpperCase();
+          metaEl.textContent = `${course.difficulty} • ${course.segments.length} Segments • Best: ${appState.bestDistance}m`;
+          pillName.textContent = course.name.toUpperCase();
+        } else {
+          titleEl.textContent = 'ENDLESS OBSIDIAN CONDUIT';
+          metaEl.textContent = `Procedural Infinite • Best: ${appState.bestDistance}m`;
+          pillName.textContent = 'ENDLESS CONDUIT';
+        }
+      }
+
+      function updateVaultUI() {
+        const formatted = `${appState.vaultBalance.toFixed(2)} BB`;
+        document.getElementById('hud-vault-balance').textContent = formatted;
+        document.getElementById('ledger-total-balance').textContent = formatted;
+        document.getElementById('ledger-best-distance').textContent = `${appState.bestDistance}m`;
+      }
+
+      function openLedgerModal() {
+        updateVaultUI();
+        const list = document.getElementById('ledger-entries-list');
+        list.innerHTML = '';
+        appState.ledger.forEach((entry) => {
+          const isPositive = entry.amount >= 0;
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between px-3 py-2 rounded-xl bg-[#08080B] border border-[#1A1A22] text-xs';
+          row.innerHTML = `
+            <div>
+              <div class="font-bold text-[#FCD34D]">${entry.label}</div>
+              <div class="font-mono-tech text-[10px] text-[#D97706]">${entry.time}</div>
+            </div>
+            <div class="font-mono-tech font-extrabold ${isPositive ? 'text-[#F59E0B]' : 'text-[#EF4444]'}">
+              ${isPositive ? '+' : ''}${entry.amount.toFixed(2)} BB
+            </div>
+          `;
+          list.appendChild(row);
+        });
+        document.getElementById('ledger-modal').classList.remove('hidden');
+      }
+
+      function switchTab(targetTab) {
+        document.querySelectorAll('.tab-nav-btn').forEach((btn) => {
+          const active = btn.dataset.tab === targetTab;
+          if (active) {
+            btn.classList.add('bg-[#F59E0B]', 'text-[#08080B]', 'shadow');
+            btn.classList.remove('text-[#FCD34D]/75');
+          } else {
+            btn.classList.remove('bg-[#F59E0B]', 'text-[#08080B]', 'shadow');
+            btn.classList.add('text-[#FCD34D]/75');
+          }
+        });
+
+        document.querySelectorAll('.tab-panel').forEach((panel) => {
+          panel.classList.add('hidden');
+        });
+        document.getElementById(`tab-panel-${targetTab}`).classList.remove('hidden');
+      }
+
+      // Bind Navigation & Modal Event Listeners
+      document.querySelectorAll('.tab-nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('btn-start-run').addEventListener('click', () => startRun(game.selectedCourse));
+      document.getElementById('btn-reset-endless').addEventListener('click', () => {
+        updateSelectedCourseUI(null);
+        renderPantryCatalog();
+        showSystemBanner('INFINITE PROCEDURAL CONDUIT SELECTED');
+      });
+
+      document.getElementById('btn-reincarnate-now').addEventListener('click', executeReincarnation);
+      document.getElementById('btn-settle-butter-bank').addEventListener('click', settleToButterBank);
+
+      document.getElementById('btn-open-ledger').addEventListener('click', openLedgerModal);
+      document.getElementById('btn-view-ledger-inline').addEventListener('click', openLedgerModal);
+      document.getElementById('btn-close-ledger').addEventListener('click', () => {
+        document.getElementById('ledger-modal').classList.add('hidden');
+      });
+
+      document.getElementById('btn-audio-toggle').addEventListener('click', () => {
+        const muted = synth.toggleMute();
+        document.getElementById('icon-audio-on').classList.toggle('hidden', muted);
+        document.getElementById('icon-audio-off').classList.toggle('hidden', !muted);
+        document.getElementById('audio-status-label').textContent = muted ? 'MUTED' : 'SYNTH';
+      });
+
+      // Seed default builder layout for immediate 3D testing
+      architectGrid[0] = ['EMPTY', 'LOW_WALL', 'EMPTY'];
+      architectGrid[1] = ['SURGE', 'EMPTY', 'HIGH_LASER'];
+      architectGrid[2] = ['RAMP', 'BRIDGE', 'LOW_WALL'];
+      architectGrid[3] = ['EMPTY', 'BRIDGE', 'SURGE'];
+
+      // Initialize UI & Start 3D Render Loop
+      window.addEventListener('load', () => {
+        updateVaultUI();
+        updateSelectedCourseUI(null);
+        renderArchitectGrid();
+        renderPantryCatalog();
+        requestAnimationFrame(animate);
+      });
+    })();
+  </script>
+</body>
+</html>
